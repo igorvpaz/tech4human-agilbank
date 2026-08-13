@@ -1,0 +1,2 @@
+cpf_cliente,data_hora_solicitacao,limite_atual,novo_limite_solicitado,status_pedido
+12345678900,2026-08-10T15:09:54.453065Z,5000.00,8000.00,aprovado
