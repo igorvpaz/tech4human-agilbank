@@ -17,6 +17,7 @@ class CreditDecision:
     current_limit: float
     requested_limit: float
     maximum_allowed: float
+    score: int
     request_id: str
 
 
@@ -47,7 +48,8 @@ class CreditService:
 
         request = self.requests.create(cpf, current_limit, requested_limit)
         logger.info("credit_request_created")
-        maximum_allowed = self.score_limits.get_max_limit_for_score(int(customer["score"]))
+        score = int(customer["score"])
+        maximum_allowed = self.score_limits.get_max_limit_for_score(score)
         approved = requested_limit <= maximum_allowed
         status = "aprovado" if approved else "rejeitado"
         self.requests.update_status(request["request_id"], status)
@@ -62,5 +64,6 @@ class CreditService:
             current_limit=current_limit,
             requested_limit=requested_limit,
             maximum_allowed=maximum_allowed,
+            score=score,
             request_id=request["request_id"],
         )

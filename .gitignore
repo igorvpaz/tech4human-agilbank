@@ -11,3 +11,4 @@ htmlcov/
 *.lock
 /pdf/
 /superpowers/
+/.playwright-cli/

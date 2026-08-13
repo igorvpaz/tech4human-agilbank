@@ -49,6 +49,15 @@ class CreditInterviewAgent:
             state.customer["score"] = str(score)
         state.current_agent = "credit"
         state.current_intent = "RETRY_CREDIT"
+        state.last_service_used = "InterviewService.calculate_and_persist"
+        state.record_event(
+            "credit_score_updated",
+            agent="credit_interview",
+            authenticated=True,
+            service=state.last_service_used,
+            status="success",
+            tool="atualizacao_score",
+        )
         return (
             f"Atualizei suas informações financeiras e seu score agora é {score}. "
             "Posso analisar novamente o limite solicitado anteriormente?"

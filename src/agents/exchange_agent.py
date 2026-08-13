@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from src.exceptions.domain_exceptions import ExchangeAPIError, UnsupportedCurrencyError
 from src.llm.client import _plain
 from src.orchestration.state import ConversationState
@@ -46,8 +48,29 @@ class ExchangeAgent:
             state.current_intent = None
             return "Qual moeda você deseja consultar? Posso cotar dólar, euro, libra, iene, dólar canadense, dólar australiano ou franco suíço."
         code, label = selected
+        started = time.perf_counter()
         try:
             quote = self.service.get_exchange_quote(code, "BRL")
+            latency_ms = round((time.perf_counter() - started) * 1000, 2)
+            state.last_exchange_latency_ms = latency_ms
+            state.last_exchange_quote = {
+                "base_currency": quote.base_currency,
+                "target_currency": quote.target_currency,
+                "rate": quote.rate,
+                "quoted_at": quote.quoted_at.isoformat() if quote.quoted_at else None,
+                "source": quote.source,
+                "status": "success",
+            }
+            state.last_service_used = "ExchangeService.get_exchange_quote"
+            state.record_event(
+                "exchange_quote_completed",
+                agent="exchange",
+                authenticated=True,
+                latency_ms=latency_ms,
+                service=state.last_service_used,
+                status="success",
+                tool="AwesomeAPI",
+            )
             updated = (
                 f", atualizada em {quote.quoted_at:%d/%m/%Y às %H:%M}"
                 if quote.quoted_at
@@ -58,8 +81,23 @@ class ExchangeAgent:
                 f"{updated}. Fonte: {quote.source}."
             )
         except UnsupportedCurrencyError:
+            latency_ms = round((time.perf_counter() - started) * 1000, 2)
+            state.last_exchange_latency_ms = latency_ms
             response = "Essa moeda ainda não é suportada. Posso consultar dólar, euro, libra ou iene."
         except ExchangeAPIError:
+            latency_ms = round((time.perf_counter() - started) * 1000, 2)
+            state.last_exchange_latency_ms = latency_ms
+            state.last_exchange_quote = {"status": "failed"}
+            state.last_service_used = "ExchangeService.get_exchange_quote"
+            state.record_event(
+                "exchange_quote_failed",
+                agent="exchange",
+                authenticated=True,
+                latency_ms=latency_ms,
+                service=state.last_service_used,
+                status="failed",
+                tool="AwesomeAPI",
+            )
             response = (
                 "Não consegui consultar a cotação neste momento. Podemos tentar novamente em alguns instantes "
                 "ou posso ajudar com outra solicitação."

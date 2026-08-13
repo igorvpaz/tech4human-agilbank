@@ -29,6 +29,8 @@ class CreditAndScoreTests(DataTestCaseMixin, unittest.TestCase):
     def test_approved_request_is_persisted_and_updates_limit(self):
         decision = self.service().process_credit_limit_request(self.context, 8000)
         self.assertTrue(decision.approved)
+        self.assertEqual(decision.score, 720)
+        self.assertEqual(decision.maximum_allowed, 15000)
         rows = self.csv_rows("solicitacoes_aumento_limite.csv")
         self.assertEqual(rows[-1]["status_pedido"], "aprovado")
         self.assertEqual(float(rows[-1]["novo_limite_solicitado"]), 8000)

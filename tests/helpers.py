@@ -34,7 +34,14 @@ class DataTestCaseMixin:
     def tearDown(self):
         self.temp_dir.cleanup()
 
-    def workflow(self, exchange_service=None, llm_client=None):
+    def workflow(
+        self,
+        exchange_service=None,
+        llm_client=None,
+        speech_to_text_service=None,
+        audio_input_enabled=False,
+        evaluator_mode_enabled=False,
+    ):
         settings = AppSettings(
             llm_provider="deterministic",
             groq_api_key="",
@@ -51,11 +58,18 @@ class DataTestCaseMixin:
             exchange_api_url="https://economia.awesomeapi.com.br/json/last",
             exchange_timeout_seconds=5,
             exchange_api_key="",
+            audio_input_enabled=audio_input_enabled,
+            groq_transcription_model="whisper-large-v3-turbo",
+            max_audio_seconds=30,
+            max_audio_bytes=2_000_000,
+            audio_max_calls_per_minute=5,
+            evaluator_mode_enabled=evaluator_mode_enabled,
         )
         return build_workflow(
             self.data_dir,
             exchange_service=exchange_service,
             llm_client=llm_client,
+            speech_to_text_service=speech_to_text_service,
             settings=settings,
         )
 

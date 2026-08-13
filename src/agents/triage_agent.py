@@ -70,6 +70,15 @@ class TriageAgent:
             state.current_agent = "triage"
             state.auth_step = "complete"
             logger.info("authentication_success")
+            state.last_service_used = "AuthenticationService"
+            state.record_event(
+                "authentication_completed",
+                agent="triage",
+                authenticated=True,
+                service=state.last_service_used,
+                status="success",
+                tool="autenticacao_local",
+            )
             first_name = customer["nome"].split()[0]
             return f"Olá, {first_name}! Autenticação concluída. Como posso ajudar você hoje?"
 
@@ -77,6 +86,14 @@ class TriageAgent:
         state.pending_cpf = None
         state.auth_step = "cpf"
         logger.info("authentication_failure")
+        state.record_event(
+            "authentication_failed",
+            agent="triage",
+            authenticated=False,
+            service="AuthenticationService",
+            status="failed",
+            tool="autenticacao_local",
+        )
         if state.auth_attempts >= 3:
             state.conversation_finished = True
             state.current_agent = "end"

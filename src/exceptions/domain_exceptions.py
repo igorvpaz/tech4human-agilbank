@@ -64,3 +64,15 @@ class SessionLimitError(BancoAgilError):
 
 class AuthorizationError(BancoAgilError):
     pass
+
+
+class AudioTranscriptionError(BancoAgilError):
+    pass
+
+
+class InvalidAudioError(AudioTranscriptionError):
+    pass
+
+
+class AudioRateLimitError(AudioTranscriptionError):
+    pass

@@ -28,6 +28,20 @@ Auditoria realizada contra as sete páginas do PDF original fornecido pelo desaf
 | README com seções obrigatórias | Atendido | README inclui visão geral, arquitetura, funcionalidades, desafios, escolhas e tutorial |
 | Repositório público no GitHub | Pendente externo | Exige autorização e conta GitHub do responsável pela entrega |
 
+## Diferenciais além do PDF
+
+| Diferencial | Situação | Evidência principal |
+| --- | --- | --- |
+| Áudio somente após autenticação | Atendido | `render_audio_capture` e `ConversationWorkflow.transcribe_audio` validam o estado autenticado |
+| Transcrição Groq em português | Atendido | `GroqSpeechToTextService`, modelo `whisper-large-v3-turbo`, idioma `pt` |
+| Confirmação antes do workflow | Atendido | Campo editável e botão `Enviar transcrição` |
+| Limites de áudio e rate limit | Atendido | 30 s, 2 MB e cinco chamadas/minuto configuráveis |
+| Mesmas defesas para texto e áudio | Atendido | `process_message(..., input_source="audio")` reutiliza validação, Prompt Guard e isolamento |
+| Áudio não persistido | Atendido | Serviço opera exclusivamente sobre `bytes`/`BytesIO`; teste verifica ausência de arquivos |
+| Crédito explicável | Atendido | Estado preserva os valores do `CreditDecision` e a UI mostra a comparação determinística |
+| Modo Avaliador opcional | Atendido | Feature flag, snapshot por allow-list e trilha em memória limitada a 50 eventos |
+| Painel sem identidade/conversa | Atendido | Testes adversariais verificam ausência de CPF, nascimento, nome, chave e mensagens |
+
 ## Comandos de validação
 
 ```powershell

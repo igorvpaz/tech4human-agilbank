@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from src.exceptions.domain_exceptions import InvalidCreditAmountError
 from src.llm.client import _plain
 from src.llm.schemas import MessageAnalysis
@@ -59,7 +61,19 @@ class CreditAgent:
             state.current_intent = "AWAITING_CREDIT_AMOUNT"
             return "Qual novo limite total você deseja?"
         if analysis.credit_action == "CONSULT_LIMIT" or "limite" in normalized or "credito" in normalized:
+            started = time.perf_counter()
             limit = self.service.get_current_credit_limit(state.require_customer_context())
+            latency_ms = round((time.perf_counter() - started) * 1000, 2)
+            state.last_service_used = "CreditService.get_current_credit_limit"
+            state.record_event(
+                "credit_limit_consulted",
+                agent="credit",
+                authenticated=True,
+                latency_ms=latency_ms,
+                service=state.last_service_used,
+                status="success",
+                tool="consulta_limite",
+            )
             state.current_agent = "triage"
             state.current_intent = None
             return f"Seu limite de crédito atual é de {format_brl(limit)}. Posso ajudar em algo mais?"
@@ -83,17 +97,38 @@ class CreditAgent:
 
     def _decide(self, state: ConversationState, requested: float) -> str:
         try:
+            started = time.perf_counter()
             decision = self.service.process_credit_limit_request(
                 state.require_customer_context(), requested
             )
         except InvalidCreditAmountError as exc:
             state.current_intent = "AWAITING_CREDIT_AMOUNT"
             return f"{exc} Informe um valor maior."
+        latency_ms = round((time.perf_counter() - started) * 1000, 2)
         state.pending_credit_request = {
             "requested_limit": requested,
             "last_request_id": decision.request_id,
             "status": decision.status,
         }
+        state.last_credit_decision = {
+            "current_limit": decision.current_limit,
+            "requested_limit": decision.requested_limit,
+            "score": decision.score,
+            "maximum_allowed": decision.maximum_allowed,
+            "status": decision.status,
+            "approved": decision.approved,
+            "rule": "Valor solicitado <= limite máximo da faixa de score",
+        }
+        state.last_service_used = "CreditService.process_credit_limit_request"
+        state.record_event(
+            "credit_decision_completed",
+            agent="credit",
+            authenticated=True,
+            latency_ms=latency_ms,
+            service=state.last_service_used,
+            status=decision.status,
+            tool="regra_deterministica_credito",
+        )
         if decision.approved:
             state.current_agent = "triage"
             state.current_intent = None
@@ -102,8 +137,15 @@ class CreditAgent:
                 "e seu novo limite já está disponível. Posso ajudar em algo mais?"
             )
         state.current_intent = "OFFER_INTERVIEW"
+        maximum_message = ""
+        if decision.maximum_allowed > decision.current_limit:
+            maximum_message = (
+                f" No momento, o teto permitido para sua faixa de score é "
+                f"{format_brl(decision.maximum_allowed)}."
+            )
         return (
-            "Não foi possível aprovar esse valor com seu score atual. "
+            "Não foi possível aprovar esse valor com seu score atual."
+            f"{maximum_message} "
             "Se quiser, posso fazer uma breve atualização das suas informações financeiras para reavaliá-lo. Deseja continuar?"
         )
 

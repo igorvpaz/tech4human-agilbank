@@ -11,7 +11,7 @@ A Groq é usada para compreensão de linguagem natural, extração estruturada e
 ```text
 Streamlit
     ↓
-validação de entrada + limite de sessão
+texto ou áudio confirmado + validação de entrada + limite de sessão
     ↓
 ConversationWorkflow + ConversationState
     ↓
@@ -62,6 +62,9 @@ As respostas da Groq obedecem schemas Pydantic fechados (`additionalProperties: 
 - Falhas, timeouts e `429` usam fallback restrito e não liberam operações.
 - Logs contêm eventos técnicos, nunca chave, CPF completo, nascimento ou conversa integral.
 - Arquivos CSV usam locks; atualizações críticas usam substituição atômica.
+- O gravador só aparece após autenticação; o WAV é validado e transcrito em memória, sem persistência.
+- A transcrição editada passa pelas mesmas defesas e pelo mesmo contexto autenticado das mensagens digitadas.
+- O Modo Avaliador usa uma lista fechada de campos e nunca recebe mensagens, CPF, nascimento, chave ou áudio.
 
 ## Agentes
 
@@ -94,6 +97,31 @@ As transições internas nunca são apresentadas ao cliente.
 - [x] Encerramento disponível em qualquer agente.
 - [x] Interface Streamlit com estado por sessão.
 - [x] Testes offline, adversariais e integração real opcional com a Groq.
+- [x] Entrada por áudio em português com confirmação da transcrição.
+- [x] Cartão de decisão de crédito explicável com os valores exatos do motor.
+- [x] Modo Avaliador opcional com telemetria sanitizada em memória.
+
+## Diferenciais da demonstração
+
+### Entrada por áudio
+
+Depois da autenticação, o Streamlit grava WAV a 16 kHz e envia no máximo 30 segundos/2 MB para o `GroqSpeechToTextService`, usando `whisper-large-v3-turbo`. O áudio não é salvo. A transcrição aparece em um campo editável e só segue ao workflow após o clique em **Enviar transcrição**. Cada mensagem confirmada fica marcada no chat com `🎙️ Transcrito do áudio`.
+
+Há um limite próprio de cinco transcrições por minuto. Áudio vazio, formato inválido, excesso de tamanho/duração, timeout e indisponibilidade mantêm a entrada por texto operacional.
+
+### Crédito explicável
+
+Depois de uma solicitação, o expansor **Como chegamos a esta decisão?** mostra limite anterior, valor solicitado, score, teto da faixa e a comparação usada pelo `CreditService`:
+
+```text
+Valor solicitado <= limite máximo da faixa de score
+```
+
+A Groq interpreta a intenção e o valor candidato; somente a regra Python aprova ou rejeita e persiste o resultado.
+
+### Modo Avaliador
+
+Com `EVALUATOR_MODE_ENABLED=true`, a barra lateral mostra agente atual, autenticação booleana, intenção/confiança, provedor/modelo, Prompt Guard, latências, serviço usado, fallback, decisão determinística e os últimos 50 eventos. A trilha existe apenas na sessão e usa campos permitidos por allow-list, sem conteúdo de mensagens ou identidade do cliente.
 
 ## Crédito
 
@@ -131,7 +159,7 @@ Configuração principal:
 
 ```dotenv
 LLM_PROVIDER=groq
-GROQ_API_KEY=gsk_sua_chave
+GROQ_API_KEY=cole_sua_chave_aqui
 GROQ_MODEL=openai/gpt-oss-20b
 GROQ_TIMEOUT_SECONDS=8
 GROQ_MAX_RETRIES=1
@@ -145,6 +173,12 @@ SESSION_MAX_LLM_CALLS_PER_MINUTE=30
 EXCHANGE_API_URL=https://economia.awesomeapi.com.br/json/last
 EXCHANGE_TIMEOUT_SECONDS=5
 EXCHANGE_API_KEY=
+AUDIO_INPUT_ENABLED=true
+GROQ_TRANSCRIPTION_MODEL=whisper-large-v3-turbo
+MAX_AUDIO_SECONDS=30
+MAX_AUDIO_BYTES=2000000
+AUDIO_MAX_CALLS_PER_MINUTE=5
+EVALUATOR_MODE_ENABLED=false
 ```
 
 `LLM_PROVIDER=deterministic` mantém um modo offline restrito para testes e indisponibilidade. `LLM_API_KEY` é reconhecida apenas como compatibilidade temporária; novas configurações devem usar `GROQ_API_KEY`.
@@ -201,9 +235,24 @@ Teste real da chave e Structured Outputs:
 python -m pytest -m groq_integration
 ```
 
-O teste de integração só roda quando `GROQ_API_KEY` está no ambiente. Os testes criam seus próprios CSVs temporários e não alteram os dados de demonstração.
+O teste de integração de NLU roda quando `GROQ_API_KEY` está no ambiente. Para incluir uma transcrição real, informe também um WAV mono/estéreo de 16 kHz:
 
-Casos cobertos incluem autenticação, crédito, entrevista, câmbio, falhas externas, limite de caracteres, rate limiting, prompt injection, schema Groq e tentativa de acesso a outro CPF.
+```powershell
+$env:GROQ_AUDIO_TEST_FILE="C:\caminho\fala-teste.wav"
+python -m pytest -m groq_integration
+```
+
+Os testes criam seus próprios CSVs temporários e não alteram os dados de demonstração.
+
+Casos cobertos incluem autenticação, crédito, entrevista, câmbio, falhas externas, limite de caracteres, rate limiting, prompt injection digitada/falada, áudio vazio ou excessivo, timeout de transcrição, ausência de persistência, schema Groq, isolamento de cliente e sanitização do Modo Avaliador.
+
+### Roteiro rápido de demonstração
+
+1. Autentique com um cliente fictício usando texto.
+2. Grave “quero aumentar meu limite” e confirme a transcrição.
+3. Informe um novo limite por texto ou áudio.
+4. Abra **Como chegamos a esta decisão?**.
+5. Para a demonstração técnica, altere `EVALUATOR_MODE_ENABLED=true`, reinicie o Streamlit e repita o fluxo.
 
 ### Entrega no GitHub
 
