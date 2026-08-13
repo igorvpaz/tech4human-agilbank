@@ -97,7 +97,7 @@ As transições internas nunca são apresentadas ao cliente.
 - [x] Encerramento disponível em qualquer agente.
 - [x] Interface Streamlit com estado por sessão.
 - [x] Testes offline, adversariais e integração real opcional com a Groq.
-- [x] Entrada por áudio em português com confirmação da transcrição.
+- [x] Entrada por áudio integrada ao mesmo campo usado para mensagens de texto.
 - [x] Cartão de decisão de crédito explicável com os valores exatos do motor.
 - [x] Modo Avaliador opcional com telemetria sanitizada em memória.
 
@@ -105,7 +105,7 @@ As transições internas nunca são apresentadas ao cliente.
 
 ### Entrada por áudio
 
-Depois da autenticação, o Streamlit grava WAV a 16 kHz e envia no máximo 30 segundos/2 MB para o `GroqSpeechToTextService`, usando `whisper-large-v3-turbo`. O áudio não é salvo. A transcrição aparece em um campo editável e só segue ao workflow após o clique em **Enviar transcrição**. Cada mensagem confirmada fica marcada no chat com `🎙️ Transcrito do áudio`.
+Depois da autenticação, um pequeno botão de microfone aparece dentro do mesmo compositor das mensagens digitadas. O Streamlit grava WAV a 16 kHz e envia no máximo 30 segundos/2 MB para o `GroqSpeechToTextService`, usando `whisper-large-v3-turbo`. O áudio não é salvo. A transcrição preenche o próprio campo de mensagem, onde pode ser revisada, editada e enviada pela seta normal do chat. Mensagens originadas por voz ficam marcadas com `🎙️ Transcrito do áudio`.
 
 Há um limite próprio de cinco transcrições por minuto. Áudio vazio, formato inválido, excesso de tamanho/duração, timeout e indisponibilidade mantêm a entrada por texto operacional.
 
@@ -249,7 +249,7 @@ Casos cobertos incluem autenticação, crédito, entrevista, câmbio, falhas ext
 ### Roteiro rápido de demonstração
 
 1. Autentique com um cliente fictício usando texto.
-2. Grave “quero aumentar meu limite” e confirme a transcrição.
+2. Use o microfone no campo de mensagem; a fala “quero aumentar meu limite” será transcrita no mesmo campo.
 3. Informe um novo limite por texto ou áudio.
 4. Abra **Como chegamos a esta decisão?**.
 5. Para a demonstração técnica, altere `EVALUATOR_MODE_ENABLED=true`, reinicie o Streamlit e repita o fluxo.

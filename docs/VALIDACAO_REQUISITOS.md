@@ -32,9 +32,9 @@ Auditoria realizada contra as sete páginas do PDF original fornecido pelo desaf
 
 | Diferencial | Situação | Evidência principal |
 | --- | --- | --- |
-| Áudio somente após autenticação | Atendido | `render_audio_capture` e `ConversationWorkflow.transcribe_audio` validam o estado autenticado |
+| Áudio somente após autenticação | Atendido | `st.chat_input(accept_audio=...)` e `ConversationWorkflow.transcribe_audio` validam o estado autenticado |
 | Transcrição Groq em português | Atendido | `GroqSpeechToTextService`, modelo `whisper-large-v3-turbo`, idioma `pt` |
-| Confirmação antes do workflow | Atendido | Campo editável e botão `Enviar transcrição` |
+| Uma única caixa para texto e voz | Atendido | A transcrição preenche o `chat_input` e só é enviada pela seta normal do compositor |
 | Limites de áudio e rate limit | Atendido | 30 s, 2 MB e cinco chamadas/minuto configuráveis |
 | Mesmas defesas para texto e áudio | Atendido | `process_message(..., input_source="audio")` reutiliza validação, Prompt Guard e isolamento |
 | Áudio não persistido | Atendido | Serviço opera exclusivamente sobre `bytes`/`BytesIO`; teste verifica ausência de arquivos |
